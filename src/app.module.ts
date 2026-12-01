@@ -10,6 +10,11 @@ import { appConfigSchema } from './config/config.types';
 import { typeOrmConfig } from './config/database.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TypedConfigService } from './config/typed-config.service';
+import { Task } from './tasks/task.entity';
+import { User } from './users/user.entity';
+import { TaskLabel } from './tasks/task-label.entity';
+import { authConfig } from './config/auth.config';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -18,17 +23,19 @@ import { TypedConfigService } from './config/typed-config.service';
       inject: [ConfigService],
       useFactory: (configService: TypedConfigService) => ({
         ...configService.get('database'),
-        entities: [],
+        entities: [Task, User, TaskLabel],
       }),
     }),
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, typeOrmConfig],
+      load: [appConfig, typeOrmConfig, authConfig],
       validationSchema: appConfigSchema,
       validationOptions: {
+        // allowUnknown: false,
         abortEarly: true,
       },
     }),
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [
