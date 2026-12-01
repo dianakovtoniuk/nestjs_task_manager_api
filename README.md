@@ -1,154 +1,165 @@
-<!-- agentic-developer-banner:start -->
-> 📚 **Course resource** — source code for the *NestJS Ultimate Masterclass* Udemy course.
->
-> ### 🚀 I'm now building [**The Agentic Developer**](https://agenticdeveloper.dev)
->
-> Learn to ship production code with AI coding agents — Claude Code, Cursor & Codex. Free YouTube tutorials, articles, a newsletter, and a Skool community.
->
-> 🖥️ **[AgentNotch](https://agentnotch.app)** — my macOS app that keeps all your coding agents in the notch: live status, alerts, context & token usage, and inline approvals.
-<!-- agentic-developer-banner:end -->
+# NestJS Task Manager API
 
----
+A REST API for managing tasks, built with NestJS, TypeORM and PostgreSQL. It includes JWT authentication, role-based access control, task labels, filtering, sorting and pagination.
 
-## Prerequisites
+## Features
 
-### Git
+- Task CRUD with statuses (`OPEN`, `IN_PROGRESS`, `DONE`)
+- Task labels: add and remove, unique per task
+- Filtering by status, text search and labels
+- Sorting and offset/limit pagination
+- User registration and login with JWT
+- Global auth guard with a `@Public()` opt-out
+- Role-based access (`user`, `admin`) via `@Roles()`
+- Users can only access their own tasks
+- Typed configuration with Joi validation
+- TypeORM migrations
+- Unit and e2e tests
+- Docker support
 
-- **Windows**: Download and run installer from [git-scm.com](https://git-scm.com)
-- **Mac**: Run `brew install git` or download from [git-scm.com](https://git-scm.com)
-- **Linux**: Run `sudo apt install git` (Ubuntu/Debian) or `sudo dnf install git` (Fedora)
+## Tech Stack
 
-After installing, set up Git:
+- NestJS 10
+- TypeScript
+- PostgreSQL 16
+- TypeORM
+- JWT (`@nestjs/jwt`), bcrypt
+- class-validator, class-transformer
+- Joi
+- Jest, Supertest
 
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "your.email@example.com"
-```
+## Getting Started
 
-No, let me revise to make it work everywhere:
+### Prerequisites
 
-### Setting up GitHub SSH Key
+- Node.js 18+
+- npm
+- Docker (for the local database)
 
-#### Windows
-
-In Git Bash:
-
-```bash
-# Generate key
-ssh-keygen -t ed25519 -C "your.email@example.com"
-# Press Enter for default location and no passphrase
-
-# Start SSH agent
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-
-# Display key to copy
-cat ~/.ssh/id_ed25519.pub
-```
-
-#### Mac/Linux
-
-In Terminal:
+### Installation
 
 ```bash
-# Generate key
-ssh-keygen -t ed25519 -C "your.email@example.com"
-# Press Enter for default location and no passphrase
-
-# Start SSH agent
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-
-# Mac: Copy key to clipboard
-pbcopy < ~/.ssh/id_ed25519.pub
-
-# Linux: Display key to copy
-cat ~/.ssh/id_ed25519.pub
+git clone https://github.com/<username>/nestjs-task-manager-api.git
+cd nestjs-task-manager-api
+npm install
 ```
 
-Then:
+### Environment
 
-1. Go to GitHub.com → Settings → SSH Keys → New SSH Key
-2. Paste your key and save
-3. Test with: `ssh -T git@github.com`
+Create a `.env` file in the project root:
 
-### Connecting Local Repository to GitHub
+```env
+APP_MESSAGE_PREFIX=Hello
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_DATABASE=tasks
+DB_SYNC=1
+JWT_SECRET=change-me
+JWT_EXPIRES_IN=60m
+```
 
-#### HTTPS method (username + token):
+`DB_SYNC` accepts `0` or `1`. Use `0` in production and rely on migrations.
+
+### Database
 
 ```bash
-git remote add origin https://github.com/username/repository.git
-git push -u origin main
+docker compose up -d
+npm run migration:run
 ```
 
-You'll need to enter your GitHub username and Personal Access Token as password.
-
-#### SSH method (if you set up SSH key):
+### Run
 
 ```bash
-git remote add origin git@github.com:username/repository.git
-git push -u origin main
+npm run start:dev
 ```
 
-#### Check your remote:
+The API is available at `http://localhost:3000`.
 
-```bash
-git remote -v
-```
+## Scripts
 
-After this, you can just use `git push` and `git pull`.
+| Script | Description |
+| --- | --- |
+| `npm run start` | Start the app |
+| `npm run start:dev` | Start in watch mode |
+| `npm run start:prod` | Run migrations and start the compiled app |
+| `npm run build` | Compile to `dist/` |
+| `npm run lint` | Lint and fix |
+| `npm run format` | Format with Prettier |
+| `npm test` | Unit tests |
+| `npm run test:cov` | Unit tests with coverage |
+| `npm run test:e2e` | End-to-end tests |
+| `npm run migration:generate` | Generate a migration |
+| `npm run migration:run` | Apply migrations |
 
-Note: Replace `username/repository` with your actual GitHub username and repository name.
+## API
 
-## Deployment
+### Auth
 
-### Configuration Files
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Public | Create a user |
+| POST | `/auth/login` | Public | Get an access token |
+| GET | `/auth/profile` | Authenticated | Current user |
+| GET | `/auth/admin` | Admin | Admin-only check |
 
-#### Dockerfile
+Send the token in the `Authorization: Bearer <token>` header.
 
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "run", "start:prod"]
-```
+### Tasks
 
-Creates a lightweight container with your app, installing only production dependencies.
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/tasks` | List tasks |
+| GET | `/tasks/:id` | Get one task |
+| POST | `/tasks` | Create a task |
+| PATCH | `/tasks/:id` | Update a task |
+| DELETE | `/tasks/:id` | Delete a task |
+| POST | `/tasks/:id/labels` | Add labels |
+| DELETE | `/tasks/:id/labels` | Remove labels |
 
-#### .dockerignore
+Query parameters for `GET /tasks`:
 
-```
-node_modules
-dist
-.git
-.env
-```
+| Param | Description |
+| --- | --- |
+| `status` | `OPEN`, `IN_PROGRESS` or `DONE` |
+| `search` | Text in title or description (min 3 characters) |
+| `labels` | Comma-separated label names |
+| `sortBy` | `createdAt`, `title` or `status` |
+| `sortOrder` | `ASC` or `DESC` |
+| `limit` | Page size (default 10) |
+| `offset` | Items to skip (default 0) |
 
-Excludes unnecessary files from the container to keep it small and secure.
+Example response shape:
 
-### Health Check
-
-```typescript
-@Get('/health')
-check() {
-  return true;
+```json
+{
+  "data": [],
+  "meta": { "total": 0, "offset": 0, "limit": 10 }
 }
 ```
 
-Endpoint that DigitalOcean uses to verify your app is running.
+Ready-to-run requests are in the `.http` file.
 
-### Deploy to DigitalOcean App Platform
+## Testing
 
-1. Log in to DigitalOcean
-2. Create New App → Choose GitHub repo
-3. Select "Dockerfile" as build method
-4. Add environment variables:
-   - Database URL (if using managed database)
-   - Any other environment variables your app needs
-5. Click Deploy
+```bash
+npm test
+npm run test:e2e
+```
 
-Your app will automatically deploy when you push to the main branch. DigitalOcean handles SSL, scaling, and container management for you.
+The e2e tests expect a PostgreSQL database named `tasks_e2e` on `localhost:5432` (user and password `postgres`).
+
+## Project Structure
+
+```
+src/
+├── common/      # Pagination params and response
+├── config/      # Typed config and validation schema
+├── migrations/  # TypeORM migrations
+├── tasks/       # Tasks module
+├── users/       # Users, auth, guards, decorators
+├── app.module.ts
+└── main.ts
+test/            # e2e tests
+```
